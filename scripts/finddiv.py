@@ -15,37 +15,28 @@ grep -n style.  With the -l option specified, it prints the filename
 of files that contain at least one / or /= operator.
 """
 
+import argparse
 import os
 import sys
-import getopt
 import tokenize
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "lh")
-    except getopt.error as msg:
-        usage(msg)
-        return 2
-    if not args:
-        usage("at least one file argument is required")
-        return 2
-    listnames = 0
-    for o, a in opts:
-        if o == "-h":
-            print(__doc__)
-            return
-        if o == "-l":
-            listnames = 1
+    parser = argparse.ArgumentParser(description='Find division operators in Python files.')
+    parser.add_argument('-l', action='store_true', dest='listnames',
+                        help='print only filenames containing / or /=')
+    parser.add_argument('files', nargs='+', help='files or directories to process')
+    args = parser.parse_args()
+
     exit = None
-    for filename in args:
-        x = process(filename, listnames)
+    for filename in args.files:
+        x = process(filename, args.listnames)
         exit = exit or x
     return exit
 
 def usage(msg):
-    sys.stderr.write("%s: %s\n" % (sys.argv[0], msg))
-    sys.stderr.write("Usage: %s [-l] file ...\n" % sys.argv[0])
-    sys.stderr.write("Try `%s -h' for more information.\n" % sys.argv[0])
+    sys.stderr.write(f"{sys.argv[0]}: {msg}\n")
+    sys.stderr.write(f"Usage: {sys.argv[0]} [-l] file ...\n")
+    sys.stderr.write(f"Try `{sys.argv[0]} -h' for more information.\n")
 
 def process(filename, listnames):
     if os.path.isdir(filename):
@@ -53,7 +44,7 @@ def process(filename, listnames):
     try:
         fp = open(filename)
     except IOError as msg:
-        sys.stderr.write("Can't open: %s\n" % msg)
+        sys.stderr.write(f"Can't open: {msg}\n")
         return 1
     with fp:
         g = tokenize.generate_tokens(fp.readline)
@@ -65,13 +56,13 @@ def process(filename, listnames):
                     break
                 if row != lastrow:
                     lastrow = row
-                    print("%s:%d:%s" % (filename, row, line), end=' ')
+                    print(f"{filename}:{row}:{line}", end=' ')
 
 def processdir(dir, listnames):
     try:
         names = os.listdir(dir)
     except OSError as msg:
-        sys.stderr.write("Can't list directory: %s\n" % dir)
+        sys.stderr.write(f"Can't list directory: {dir}\n")
         return 1
     files = []
     for name in names:

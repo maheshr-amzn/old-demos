@@ -42,7 +42,7 @@ redistribution of this file, and for a DISCLAIMER OF ALL WARRANTIES.
 """
 import os
 import sys
-import getopt
+import argparse
 
 NEW_NOTICE = ""
 DRYRUN = 0
@@ -58,28 +58,28 @@ def usage(code, msg=''):
 
 def main():
     global DRYRUN, OLD_NOTICE, NEW_NOTICE, VERBOSE
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hv',
-                                   ['help', 'oldnotice=', 'newnotice=',
-                                    'dry-run', 'verbose'])
-    except getopt.error as msg:
-        usage(1, msg)
+    parser = argparse.ArgumentParser(description='Fix copyright notices in files.')
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='print a message for every file')
+    parser.add_argument('--dry-run', action='store_true',
+                        help="don't actually make changes")
+    parser.add_argument('--oldnotice', metavar='file',
+                        help='file containing the old notice to replace')
+    parser.add_argument('--newnotice', metavar='file',
+                        help='file containing the new notice')
+    parser.add_argument('files', nargs='*', help='files to process')
+    args = parser.parse_args()
 
-    for opt, arg in opts:
-        if opt in ('-h', '--help'):
-            usage(0)
-        elif opt in ('-v', '--verbose'):
-            VERBOSE = 1
-        elif opt == '--dry-run':
-            DRYRUN = 1
-        elif opt == '--oldnotice':
-            with open(arg) as fp:
-                OLD_NOTICE = fp.read()
-        elif opt == '--newnotice':
-            with open(arg) as fp:
-                NEW_NOTICE = fp.read()
+    VERBOSE = args.verbose
+    DRYRUN = args.dry_run
+    if args.oldnotice:
+        with open(args.oldnotice) as fp:
+            OLD_NOTICE = fp.read()
+    if args.newnotice:
+        with open(args.newnotice) as fp:
+            NEW_NOTICE = fp.read()
 
-    for arg in args:
+    for arg in args.files:
         process(arg)
 
 

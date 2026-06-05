@@ -39,6 +39,7 @@ because nested_scopes is no longer optional in 2.2 but generators is.
 """
 
 import __future__
+import argparse
 import tokenize
 import os
 import sys
@@ -55,24 +56,22 @@ def errprint(*args):
     sys.stderr.write(msg)
 
 def main():
-    import getopt
     global verbose, recurse, dryrun
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "drv")
-    except getopt.error as msg:
-        errprint(msg)
-        return
-    for o, a in opts:
-        if o == '-d':
-            dryrun += 1
-        elif o == '-r':
-            recurse += 1
-        elif o == '-v':
-            verbose += 1
-    if not args:
+    parser = argparse.ArgumentParser(description='Remove obsolete __future__ imports.')
+    parser.add_argument('-d', action='count', default=0, help='dry run')
+    parser.add_argument('-r', action='count', default=0, help='recurse into subdirectories')
+    parser.add_argument('-v', action='count', default=0, help='verbose output')
+    parser.add_argument('paths', nargs='*', help='files or directories to process')
+    args = parser.parse_args()
+
+    dryrun = args.d
+    recurse = args.r
+    verbose = args.v
+
+    if not args.paths:
         errprint("Usage:", __doc__)
         return
-    for arg in args:
+    for arg in args.paths:
         check(arg)
 
 def check(file):
@@ -93,7 +92,7 @@ def check(file):
     try:
         f = open(file)
     except IOError as msg:
-        errprint("%r: I/O Error: %s" % (file, str(msg)))
+        errprint(f"{file!r}: I/O Error: {msg}")
         return
 
     with f:
@@ -107,7 +106,7 @@ def check(file):
             if dryrun:
                 print("But this is a dry run, so leaving it alone.")
         for s, e, line in changed:
-            print("%r lines %d-%d" % (file, s+1, e+1))
+            print(f"{file!r} lines {s+1}-{e+1}")
             for i in range(s, e+1):
                 print(ff.lines[i], end=' ')
             if line is None:
@@ -208,8 +207,7 @@ class FutureFinder:
                 type, token, (srow, scol), (erow, ecol), line = get()
 
             if type is not NEWLINE:
-                errprint("Skipping file %r; can't parse line %d:\n%s" %
-                         (self.fname, srow, line))
+                errprint(f"Skipping file {self.fname!r}; can't parse line {srow}:\n{line}")
                 return []
 
             endline = srow - 1

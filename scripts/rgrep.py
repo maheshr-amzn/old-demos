@@ -7,29 +7,27 @@ Usage: rgrep [-i] pattern file
 
 import sys
 import re
-import getopt
+import argparse
 
 
 def main():
     bufsize = 64 * 1024
-    reflags = 0
-    opts, args = getopt.getopt(sys.argv[1:], "i")
-    for o, a in opts:
-        if o == '-i':
-            reflags = reflags | re.IGNORECASE
-    if len(args) < 2:
-        usage("not enough arguments")
-    if len(args) > 2:
-        usage("exactly one file argument required")
-    pattern, filename = args
+    parser = argparse.ArgumentParser(description='Reverse grep.')
+    parser.add_argument('-i', action='store_true', dest='ignorecase',
+                        help='case-insensitive matching')
+    parser.add_argument('pattern', help='regular expression pattern')
+    parser.add_argument('filename', help='file to search')
+    args = parser.parse_args()
+
+    reflags = re.IGNORECASE if args.ignorecase else 0
     try:
-        prog = re.compile(pattern, reflags)
+        prog = re.compile(args.pattern, reflags)
     except re.error as msg:
-        usage("error in regular expression: %s" % msg)
+        usage(f"error in regular expression: {msg}")
     try:
-        f = open(filename)
+        f = open(args.filename)
     except IOError as msg:
-        usage("can't open %r: %s" % (filename, msg), 1)
+        usage(f"can't open {args.filename!r}: {msg}", 1)
     with f:
         f.seek(0, 2)
         pos = f.tell()

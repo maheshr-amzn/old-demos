@@ -67,37 +67,35 @@ def errprint(*args):
     sys.stderr.write("\n")
 
 def main():
-    import getopt
+    import argparse
     global verbose, recurse, dryrun, makebackup, spec_newline
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "drnvh",
-            ["dryrun", "recurse", "nobackup", "verbose", "newline=", "help"])
-    except getopt.error as msg:
-        usage(msg)
-        return
-    for o, a in opts:
-        if o in ('-d', '--dryrun'):
-            dryrun = True
-        elif o in ('-r', '--recurse'):
-            recurse = True
-        elif o in ('-n', '--nobackup'):
-            makebackup = False
-        elif o in ('-v', '--verbose'):
-            verbose = True
-        elif o in ('--newline',):
-            if not a.upper() in ('CRLF', 'LF'):
-                usage()
-                return
-            spec_newline = dict(CRLF='\r\n', LF='\n')[a.upper()]
-        elif o in ('-h', '--help'):
-            usage()
-            return
-    if not args:
+    parser = argparse.ArgumentParser(description='Reindent Python files to use 4-space indents.')
+    parser.add_argument('-d', '--dryrun', action='store_true',
+                        help='analyze but do not change files')
+    parser.add_argument('-r', '--recurse', action='store_true',
+                        help='search subdirectories recursively')
+    parser.add_argument('-n', '--nobackup', action='store_true',
+                        help='do not make .bak backup files')
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help='print informative messages')
+    parser.add_argument('--newline', choices=['CRLF', 'LF'],
+                        help='specify newline character (CRLF or LF)')
+    parser.add_argument('paths', nargs='*', help='files or directories to process')
+    args = parser.parse_args()
+
+    dryrun = args.dryrun
+    recurse = args.recurse
+    makebackup = not args.nobackup
+    verbose = args.verbose
+    if args.newline:
+        spec_newline = dict(CRLF='\r\n', LF='\n')[args.newline.upper()]
+
+    if not args.paths:
         r = Reindenter(sys.stdin)
         r.run()
         r.write(sys.stdout)
         return
-    for arg in args:
+    for arg in args.paths:
         check(arg)
 
 
@@ -121,18 +119,18 @@ def check(file):
         try:
             encoding, _ = tokenize.detect_encoding(f.readline)
         except SyntaxError as se:
-            errprint("%s: SyntaxError: %s" % (file, str(se)))
+            errprint(f"{file}: SyntaxError: {se}")
             return
     try:
         with open(file, encoding=encoding) as f:
             r = Reindenter(f)
     except IOError as msg:
-        errprint("%s: I/O Error: %s" % (file, str(msg)))
+        errprint(f"{file}: I/O Error: {msg}")
         return
 
     newline = spec_newline if spec_newline else r.newlines
     if isinstance(newline, tuple):
-        errprint("%s: mixed newlines detected; cannot continue without --newline" % file)
+        errprint(f"{file}: mixed newlines detected; cannot continue without --newline")
         return
 
     if r.run():

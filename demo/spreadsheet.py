@@ -387,10 +387,12 @@ class FormulaCell(BaseCell):
         self.value = None
 
     def recalc(self, ns):
+        # WARNING: eval() executes arbitrary code. This is a security risk
+        # if formulas come from untrusted sources. Only use with trusted input.
         if self.value is None:
             try:
                 self.value = eval(self.translated, ns)
-            except:
+            except Exception:
                 exc = sys.exc_info()[0]
                 if hasattr(exc, "__name__"):
                     self.value = exc.__name__

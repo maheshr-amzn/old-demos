@@ -4,8 +4,9 @@
 Remote python server.
 Execute Python commands remotely and send output back.
 
-WARNING: This version has a gaping security hole -- it accepts requests
-from any host on the internet!
+WARNING: SECURITY RISK - This server executes arbitrary Python code.
+It is restricted to localhost-only connections to mitigate remote exploitation,
+but it should NEVER be used in production or on untrusted networks.
 """
 
 import sys
@@ -22,10 +23,13 @@ def main():
     else:
         port = PORT
     s = socket(AF_INET, SOCK_STREAM)
-    s.bind(('', port))
+    s.bind(('127.0.0.1', port))
     s.listen(1)
     while True:
         conn, (remotehost, remoteport) = s.accept()
+        if remotehost != '127.0.0.1':
+            conn.close()
+            continue
         with conn:
             print('connection from', remotehost, remoteport)
             request = b''
