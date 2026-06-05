@@ -3,6 +3,8 @@
 These files were rescued from the cpython repo, where they used to
 live in Tools/demo/ and Tools/scripts/.
 
+Requires Python 3.12 or later (compatible with Python 3.13).
+
 ## Demo
 
 This directory contains a collection of demonstration scripts for

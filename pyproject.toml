@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "demo"
+version = "1.0.0"
+description = "Very old Python demos and examples rescued from the cpython repo"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+include = ["demo*", "scripts_pkg*"]
+
+[tool.setuptools]
+py-modules = []
