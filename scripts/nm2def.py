@@ -37,8 +37,8 @@ option to produce this format (since it is the original v7 Unix format).
 import os, sys
 import subprocess
 
-PYTHONLIB = 'libpython%d.%d.a' % sys.version_info[:2]
-PC_PYTHONLIB = 'Python%d%d.dll' % sys.version_info[:2]
+PYTHONLIB = f'libpython{sys.version_info[0]}.{sys.version_info[1]}.a'
+PC_PYTHONLIB = f'Python{sys.version_info[0]}{sys.version_info[1]}.dll'
 NM = 'nm -p -g %s'                      # For Linux, use "nm -g %s"
 
 def symbols(lib=PYTHONLIB,types=('T','C','D')):

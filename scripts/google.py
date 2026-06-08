@@ -14,7 +14,7 @@ import webbrowser
 def main(args):
     def quote(arg):
         if ' ' in arg:
-            arg = '"%s"' % arg
+            arg = f'"{arg}"'
         return urllib.parse.quote_plus(arg)
 
     qstring = '+'.join(quote(arg) for arg in args)

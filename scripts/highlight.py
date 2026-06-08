@@ -69,7 +69,7 @@ def raw_highlight(classified_text):
     'Straight text display of text classifications'
     result = []
     for kind, text in classified_text:
-        result.append('%15s:  %r\n' % (kind or 'plain', text))
+        result.append(f'{(kind or "plain"):>15s}:  {text!r}\n')
     return ''.join(result)
 
 #### ANSI Output ###########################################

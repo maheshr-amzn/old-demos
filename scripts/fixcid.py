@@ -97,7 +97,7 @@ def wanted(name):
     return re.match(Wanted, name)
 
 def recursedown(dirname):
-    dbg('recursedown(%r)\n' % (dirname,))
+    dbg(f'recursedown({dirname!r})\n')
     bad = 0
     try:
         names = os.listdir(dirname)
@@ -300,7 +300,7 @@ def addsubst(substfile):
             if len(words) == 3 and words[0] == 'struct':
                 words[:2] = [words[0] + ' ' + words[1]]
             elif len(words) != 2:
-                err(substfile + '%s:%r: warning: bad line: %r' % (substfile, lineno, line))
+                err(f'{substfile}:{lineno!r}: warning: bad line: {line!r}')
                 continue
             if Reverse:
                 [value, key] = words
@@ -312,8 +312,8 @@ def addsubst(substfile):
                 key = key[1:]
                 NotInComment[key] = value
             if key in Dict:
-                err('%s:%r: warning: overriding: %r %r\n' % (substfile, lineno, key, value))
-                err('%s:%r: warning: previous: %r\n' % (substfile, lineno, Dict[key]))
+                err(f'{substfile}:{lineno!r}: warning: overriding: {key!r} {value!r}\n')
+                err(f'{substfile}:{lineno!r}: warning: previous: {Dict[key]!r}\n')
             Dict[key] = value
 
 if __name__ == '__main__':

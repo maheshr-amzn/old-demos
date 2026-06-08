@@ -209,7 +209,7 @@ def normalize_docs_whitespace(file_paths):
                     f.writelines(new_lines)
                 fixed.append(path)
         except Exception as err:
-            print('Cannot fix %s: %s' % (path, err))
+            print(f'Cannot fix {path}: {err}')
     return fixed
 
 

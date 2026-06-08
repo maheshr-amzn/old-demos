@@ -247,7 +247,7 @@ def process(filename, list):
                             print("*** More than one / operator in line", rows[0])
                         else:
                             print("*** More than one / operator per statement", end=' ')
-                            print("in lines %d-%d" % (rows[0], rows[-1]))
+                            print(f"in lines {rows[0]}-{rows[-1]}")
                 intlong = []
                 floatcomplex = []
                 bad = []
@@ -272,7 +272,7 @@ def process(filename, list):
                         print("*** Bad warning for line %d:" % row, bad)
                         print("*", line)
                     elif intlong and not floatcomplex:
-                        print("%dc%d" % (row, row))
+                        print(f"{row}c{row}")
                         print("<", line)
                         print("---")
                         print(">", line[:col] + "/" + line[col:])
@@ -296,14 +296,14 @@ def reportphantomwarnings(warnings, f):
     for block in blocks:
         row = block[0]
         whats = "/".join(block[1:])
-        print("*** Phantom %s warnings for line %d:" % (whats, row))
+        print(f"*** Phantom {whats} warnings for line {row}:")
         f.report(row, mark="*")
 
 def report(slashes, message):
     lastrow = None
     for (row, col), line in slashes:
         if row != lastrow:
-            print("*** %s on line %d:" % (message, row))
+            print(f"*** {message} on line {row}:")
             print("*", chop(line))
             lastrow = row
 

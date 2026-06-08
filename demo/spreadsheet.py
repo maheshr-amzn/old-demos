@@ -441,10 +441,10 @@ def translate(formula):
             x1, y1, x2, y2 = m.groups()
             x1 = colname2num(x1)
             if x2 is None:
-                s = "cell(%s, %s)" % (x1, y1)
+                s = f"cell({x1}, {y1})"
             else:
                 x2 = colname2num(x2)
-                s = "cells(%s, %s, %s, %s)" % (x1, y1, x2, y2)
+                s = f"cells({x1}, {y1}, {x2}, {y2})"
             out.append(s)
     return "".join(out)
 
@@ -807,7 +807,7 @@ def test_basic():
             else:
                 c1 = cellname(x, 1)
                 c2 = cellname(1, y)
-                formula = "%s*%s" % (c1, c2)
+                formula = f"{c1}*{c2}"
                 cell = FormulaCell(formula)
             a.setcell(x, y, cell)
 ##    if os.path.isfile("sheet1.xml"):

@@ -70,7 +70,7 @@ def get_smelly_symbols(stdout):
 
         symtype = parts[1].strip()
         symbol = parts[-1]
-        result = '%s (type: %s)' % (symbol, symtype)
+        result = f'{symbol} (type: {symtype})'
 
         if symbol.startswith(ALLOWED_PREFIXES):
             python_symbols.append(result)

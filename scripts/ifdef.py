@@ -108,9 +108,9 @@ def process(fpi, fpo):
             del stack[-1]
             ok = s_ok
         else:
-            sys.stderr.write('Unknown keyword %s\n' % keyword)
+            sys.stderr.write(f'Unknown keyword {keyword}\n')
     if stack:
-        sys.stderr.write('stack: %s\n' % stack)
+        sys.stderr.write(f'stack: {stack}\n')
 
 if __name__ == '__main__':
     main()

@@ -116,10 +116,10 @@ def combinefile(f):
         if rc == addr2rc[addr]:
             print('[%s]' % rc, end=' ')
         else:
-            print('[%s->%s]' % (addr2rc[addr], rc), end=' ')
+            print(f'[{addr2rc[addr]}->{rc}]', end=' ')
         print(guts, addr2guts[addr])
 
-    print("%d objects before, %d after" % (before, after))
+    print(f"{before} objects before, {after} after")
 
 def combine(fname):
     with open(fname) as f:
