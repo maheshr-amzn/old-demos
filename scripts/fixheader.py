@@ -13,20 +13,20 @@ def process(filename):
     try:
         f = open(filename, 'r')
     except IOError as msg:
-        sys.stderr.write('%s: can\'t open: %s\n' % (filename, str(msg)))
+        sys.stderr.write(f'{filename}: can\'t open: {str(msg)}\n')
         return
     with f:
         data = f.read()
     if data[:2] != '/*':
-        sys.stderr.write('%s does not begin with C comment\n' % filename)
+        sys.stderr.write(f'{filename} does not begin with C comment\n')
         return
     try:
         f = open(filename, 'w')
     except IOError as msg:
-        sys.stderr.write('%s: can\'t write: %s\n' % (filename, str(msg)))
+        sys.stderr.write(f'{filename}: can\'t write: {str(msg)}\n')
         return
     with f:
-        sys.stderr.write('Processing %s ...\n' % filename)
+        sys.stderr.write(f'Processing {filename} ...\n')
         magic = 'Py_'
         for c in filename:
             if ord(c)<=0x80 and c.isalnum():

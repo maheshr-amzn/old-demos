@@ -18,7 +18,7 @@ class Stats:
             elif os.path.isfile(arg):
                 self.statfile(arg)
             else:
-                sys.stderr.write("Can't find %s\n" % arg)
+                sys.stderr.write(f"Can't find {arg}\n")
                 self.addstats("<???>", "unknown", 1)
 
     def statdir(self, dir):
@@ -26,7 +26,7 @@ class Stats:
         try:
             names = os.listdir(dir)
         except OSError as err:
-            sys.stderr.write("Can't list %s: %s\n" % (dir, err))
+            sys.stderr.write(f"Can't list {dir}: {err}\n")
             self.addstats("<dir>", "unlistable", 1)
             return
         for name in sorted(names):
@@ -55,7 +55,7 @@ class Stats:
             with open(filename, "rb") as f:
                 data = f.read()
         except IOError as err:
-            sys.stderr.write("Can't open %s: %s\n" % (filename, err))
+            sys.stderr.write(f"Can't open {filename}: {err}\n")
             self.addstats(ext, "unopenable", 1)
             return
         self.addstats(ext, "bytes", len(data))

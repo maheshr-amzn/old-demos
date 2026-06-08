@@ -34,17 +34,17 @@ def _open(fullpath):
     try:
         size = os.stat(fullpath).st_size
     except OSError as err: # Permission denied - ignore the file
-        print_debug("%s: permission denied: %s" % (fullpath, err))
+        print_debug(f"{fullpath}: permission denied: {err}")
         return None
 
     if size > 1024*1024: # too big
-        print_debug("%s: the file is too big: %d bytes" % (fullpath, size))
+        print_debug(f"{fullpath}: the file is too big: {size} bytes")
         return None
 
     try:
         return open(fullpath, "rb")
     except IOError as err: # Access denied, or a special file - ignore it
-        print_debug("%s: access denied: %s" % (fullpath, err))
+        print_debug(f"{fullpath}: access denied: {err}")
         return None
 
 def has_python_ext(fullpath):
@@ -82,7 +82,7 @@ def can_be_compiled(fullpath):
     try:
         compile(code, fullpath, "exec")
     except Exception as err:
-        print_debug("%s: cannot compile: %s" % (fullpath, err))
+        print_debug(f"{fullpath}: cannot compile: {err}")
         return False
 
     return True

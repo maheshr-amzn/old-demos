@@ -44,7 +44,7 @@ def main():
         try:
             st = statfunc(filename)
         except OSError as msg:
-            sys.stderr.write("can't stat %r: %r\n" % (filename, msg))
+            sys.stderr.write(f"can't stat {filename!r}: {msg!r}\n")
             status = 1
             st = ()
         if st:

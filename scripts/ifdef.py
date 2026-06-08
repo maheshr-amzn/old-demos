@@ -27,21 +27,26 @@
 # preprocessor commands.
 
 import sys
-import getopt
+import argparse
 
 defs = []
 undefs = []
 
 def main():
-    opts, args = getopt.getopt(sys.argv[1:], 'D:U:')
-    for o, a in opts:
-        if o == '-D':
-            defs.append(a)
-        if o == '-U':
-            undefs.append(a)
-    if not args:
-        args = ['-']
-    for filename in args:
+    parser = argparse.ArgumentParser(
+        description='Selectively preprocess #ifdef / #ifndef statements.')
+    parser.add_argument('-D', action='append', default=[], dest='defs',
+                        help='define a name')
+    parser.add_argument('-U', action='append', default=[], dest='undefs',
+                        help='undefine a name')
+    parser.add_argument('files', nargs='*', default=['-'],
+                        help='input files (default stdin)')
+    args = parser.parse_args()
+    defs.extend(args.defs)
+    undefs.extend(args.undefs)
+    if not args.files:
+        args.files = ['-']
+    for filename in args.files:
         if filename == '-':
             process(sys.stdin, sys.stdout)
         else:

@@ -26,7 +26,7 @@ def treat_file(filename, outfp):
     try:
         fp = open(filename, 'r')
     except OSError:
-        sys.stderr.write('Cannot open %s\n'%filename)
+        sys.stderr.write(f'Cannot open {filename}\n')
         return
     with fp:
         charno = 0
@@ -40,11 +40,11 @@ def treat_file(filename, outfp):
             lineno = lineno + 1
             m = matcher.search(line)
             if m:
-                tag = m.group(0) + '\177%d,%d\n' % (lineno, charno)
+                tag = f'{m.group(0)}\177{lineno},{charno}\n'
                 tags.append(tag)
                 size = size + len(tag)
             charno = charno + len(line)
-    outfp.write('\f\n%s,%d\n' % (filename,size))
+    outfp.write(f'\f\n{filename},{size}\n')
     for tag in tags:
         outfp.write(tag)
 

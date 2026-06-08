@@ -30,7 +30,7 @@ import sys
 import re
 import os
 from stat import *
-import getopt
+import argparse
 
 err = sys.stderr.write
 dbg = err
@@ -50,35 +50,35 @@ def main():
     global keep_flags
     global add_flags
 
-    usage = ('usage: %s -i /interpreter -p -n -k -a file-or-directory ...\n' %
-             sys.argv[0])
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'i:a:kpn')
-    except getopt.error as msg:
-        err(str(msg) + '\n')
-        err(usage)
+    parser = argparse.ArgumentParser(
+        description='Change the #! line (shebang) occurring in Python scripts.')
+    parser.add_argument('-i', required=True, dest='interpreter',
+                        help='new interpreter path')
+    parser.add_argument('-p', action='store_true', dest='preserve_timestamps',
+                        help='preserve timestamps')
+    parser.add_argument('-n', action='store_true', dest='no_backup',
+                        help='do not create backup files')
+    parser.add_argument('-k', action='store_true', dest='keep_flags',
+                        help='keep flags from original shebang')
+    parser.add_argument('-a', default='', dest='add_flags',
+                        help='add flags to shebang')
+    parser.add_argument('files', nargs='*', help='files or directories to process')
+    args = parser.parse_args()
+
+    new_interpreter = args.interpreter.encode()
+    preserve_timestamps = args.preserve_timestamps
+    create_backup = not args.no_backup
+    keep_flags = args.keep_flags
+    add_flags = args.add_flags.encode()
+    if b' ' in add_flags:
+        err("-a option doesn't support whitespaces")
         sys.exit(2)
-    for o, a in opts:
-        if o == '-i':
-            new_interpreter = a.encode()
-        if o == '-p':
-            preserve_timestamps = True
-        if o == '-n':
-            create_backup = False
-        if o == '-k':
-            keep_flags = True
-        if o == '-a':
-            add_flags = a.encode()
-            if b' ' in add_flags:
-                err("-a option doesn't support whitespaces")
-                sys.exit(2)
-    if not new_interpreter or not new_interpreter.startswith(b'/') or \
-           not args:
-        err('-i option or file-or-directory missing\n')
-        err(usage)
+
+    if not new_interpreter.startswith(b'/') or not args.files:
+        err('-i option must specify absolute path and file-or-directory required\n')
         sys.exit(2)
     bad = 0
-    for arg in args:
+    for arg in args.files:
         if os.path.isdir(arg):
             if recursedown(arg): bad = 1
         elif os.path.islink(arg):
@@ -94,12 +94,12 @@ def ispython(name):
 
 
 def recursedown(dirname):
-    dbg('recursedown(%r)\n' % (dirname,))
+    dbg(f'recursedown({dirname!r})\n')
     bad = 0
     try:
         names = os.listdir(dirname)
     except OSError as msg:
-        err('%s: cannot list directory: %r\n' % (dirname, msg))
+        err(f'{dirname}: cannot list directory: {msg!r}\n')
         return 1
     names.sort()
     subdirs = []
@@ -121,7 +121,7 @@ def fix(filename):
     try:
         f = open(filename, 'rb')
     except IOError as msg:
-        err('%s: cannot open: %r\n' % (filename, msg))
+        err(f'{filename}: cannot open: {msg!r}\n')
         return 1
     with f:
         line = f.readline()
@@ -134,7 +134,7 @@ def fix(filename):
         try:
             g = open(tempname, 'wb')
         except IOError as msg:
-            err('%s: cannot create: %r\n' % (tempname, msg))
+            err(f'{tempname}: cannot create: {msg!r}\n')
             return 1
         with g:
             rep(filename + ': updating\n')
@@ -156,30 +156,30 @@ def fix(filename):
         atime = statbuf.st_atime
         os.chmod(tempname, statbuf[ST_MODE] & 0o7777)
     except OSError as msg:
-        err('%s: warning: chmod failed (%r)\n' % (tempname, msg))
+        err(f'{tempname}: warning: chmod failed ({msg!r})\n')
     # Then make a backup of the original file as filename~
     if create_backup:
         try:
             os.rename(filename, filename + '~')
         except OSError as msg:
-            err('%s: warning: backup failed (%r)\n' % (filename, msg))
+            err(f'{filename}: warning: backup failed ({msg!r})\n')
     else:
         try:
             os.remove(filename)
         except OSError as msg:
-            err('%s: warning: removing failed (%r)\n' % (filename, msg))
+            err(f'{filename}: warning: removing failed ({msg!r})\n')
     # Now move the temp file to the original file
     try:
         os.rename(tempname, filename)
     except OSError as msg:
-        err('%s: rename failed (%r)\n' % (filename, msg))
+        err(f'{filename}: rename failed ({msg!r})\n')
         return 1
     if preserve_timestamps:
         if atime and mtime:
             try:
                 os.utime(filename, (atime, mtime))
             except OSError as msg:
-                err('%s: reset of timestamp failed (%r)\n' % (filename, msg))
+                err(f'{filename}: reset of timestamp failed ({msg!r})\n')
                 return 1
     # Return success
     return 0

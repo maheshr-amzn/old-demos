@@ -35,6 +35,7 @@ option to produce this format (since it is the original v7 Unix format).
 
 """
 import os, sys
+import subprocess
 
 PYTHONLIB = 'libpython%d.%d.a' % sys.version_info[:2]
 PC_PYTHONLIB = 'Python%d%d.dll' % sys.version_info[:2]
@@ -42,8 +43,8 @@ NM = 'nm -p -g %s'                      # For Linux, use "nm -g %s"
 
 def symbols(lib=PYTHONLIB,types=('T','C','D')):
 
-    with os.popen(NM % lib) as pipe:
-        lines = pipe.readlines()
+    result = subprocess.run(NM % lib, shell=True, capture_output=True, text=True)
+    lines = result.stdout.splitlines(True)
     lines = [s.strip() for s in lines]
     symbols = {}
     for line in lines:

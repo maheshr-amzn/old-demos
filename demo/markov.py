@@ -37,40 +37,25 @@ class Markov:
 
 
 def test():
-    import sys, random, getopt
-    args = sys.argv[1:]
-    try:
-        opts, args = getopt.getopt(args, '0123456789cdwq')
-    except getopt.error:
-        print('Usage: %s [-#] [-cddqw] [file] ...' % sys.argv[0])
-        print('Options:')
-        print('-#: 1-digit history size (default 2)')
-        print('-c: characters (default)')
-        print('-w: words')
-        print('-d: more debugging output')
-        print('-q: no debugging output')
-        print('Input files (default stdin) are split in paragraphs')
-        print('separated blank lines and each paragraph is split')
-        print('in words by whitespace, then reconcatenated with')
-        print('exactly one space separating words.')
-        print('Output consists of paragraphs separated by blank')
-        print('lines, where lines are no longer than 72 characters.')
-        sys.exit(2)
-    histsize = 2
-    do_words = False
-    debug = 1
-    for o, a in opts:
-        if '-0' <= o <= '-9': histsize = int(o[1:])
-        if o == '-c': do_words = False
-        if o == '-d': debug += 1
-        if o == '-q': debug = 0
-        if o == '-w': do_words = True
-    if not args:
-        args = ['-']
+    import sys, random, argparse
+    parser = argparse.ArgumentParser(description='Markov chain simulation of words or characters')
+    parser.add_argument('-c', action='store_true', help='characters mode (default)')
+    parser.add_argument('-w', action='store_true', help='words mode')
+    parser.add_argument('-d', action='count', default=1, help='more debugging output')
+    parser.add_argument('-q', action='store_true', help='no debugging output')
+    parser.add_argument('-n', type=int, default=2, dest='histsize',
+                        help='history size (default 2)')
+    parser.add_argument('files', nargs='*', default=['-'],
+                        help='input files (default stdin)')
+    args = parser.parse_args()
+
+    histsize = args.histsize
+    do_words = args.w
+    debug = 0 if args.q else args.d
 
     m = Markov(histsize, random.choice)
     try:
-        for filename in args:
+        for filename in args.files:
             if filename == '-':
                 f = sys.stdin
                 if f.isatty():
