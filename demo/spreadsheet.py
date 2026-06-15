@@ -205,9 +205,8 @@ class Sheet:
             if hasattr(cell, 'xml'):
                 cellxml = cell.xml()
             else:
-                cellxml = '<value>%s</value>' % escape(cell)
-            out.append('<cell row="%s" col="%s">\n  %s\n</cell>' %
-                       (y, x, cellxml))
+                cellxml = f'<value>{escape(cell)}</value>'
+            out.append(f'<cell row="{y}" col="{x}">\n  {cellxml}\n</cell>')
         out.append('</spreadsheet>')
         return '\n'.join(out)
 
@@ -334,22 +333,19 @@ class NumericCell(BaseCell):
 
     def xml(self):
         method = getattr(self, '_xml_' + type(self.value).__name__)
-        return '<value align="%s" format="%s">%s</value>' % (
-                align2xml[self.alignment],
-                self.fmt,
-                method())
+        return f'<value align="{align2xml[self.alignment]}" format="{self.fmt}">{method()}</value>'
 
     def _xml_int(self):
         if -2**31 <= self.value < 2**31:
-            return '<int>%s</int>' % self.value
+            return f'<int>{self.value}</int>'
         else:
-            return '<long>%s</long>' % self.value
+            return f'<long>{self.value}</long>'
 
     def _xml_float(self):
-        return '<double>%r</double>' % self.value
+        return f'<double>{self.value!r}</double>'
 
     def _xml_complex(self):
-        return '<complex>%r</complex>' % self.value
+        return f'<complex>{self.value!r}</complex>'
 
 class StringCell(BaseCell):
 
@@ -367,11 +363,8 @@ class StringCell(BaseCell):
         return self.text, self.alignment
 
     def xml(self):
-        s = '<value align="%s" format="%s"><string>%s</string></value>'
-        return s % (
-            align2xml[self.alignment],
-            self.fmt,
-            escape(self.text))
+        return (f'<value align="{align2xml[self.alignment]}" '
+                f'format="{self.fmt}"><string>{escape(self.text)}</string></value>')
 
 class FormulaCell(BaseCell):
 
@@ -388,9 +381,12 @@ class FormulaCell(BaseCell):
 
     def recalc(self, ns):
         if self.value is None:
+            # WARNING: eval() executes arbitrary code. Only use with trusted
+            # formula input. This is a security risk if formulas come from
+            # untrusted sources.
             try:
                 self.value = eval(self.translated, ns)
-            except:
+            except Exception:
                 exc = sys.exc_info()[0]
                 if hasattr(exc, "__name__"):
                     self.value = exc.__name__
@@ -406,10 +402,8 @@ class FormulaCell(BaseCell):
         return text, self.alignment
 
     def xml(self):
-        return '<formula align="%s" format="%s">%s</formula>' % (
-            align2xml[self.alignment],
-            self.fmt,
-            escape(self.formula))
+        return (f'<formula align="{align2xml[self.alignment]}" '
+                f'format="{self.fmt}">{escape(self.formula)}</formula>')
 
     def renumber(self, x1, y1, x2, y2, dx, dy):
         out = []
@@ -440,10 +434,10 @@ def translate(formula):
             x1, y1, x2, y2 = m.groups()
             x1 = colname2num(x1)
             if x2 is None:
-                s = "cell(%s, %s)" % (x1, y1)
+                s = f"cell({x1}, {y1})"
             else:
                 x2 = colname2num(x2)
-                s = "cells(%s, %s, %s, %s)" % (x1, y1, x2, y2)
+                s = f"cells({x1}, {y1}, {x2}, {y2})"
             out.append(s)
     return "".join(out)
 
@@ -505,7 +499,7 @@ class SheetGUI:
         columns = max(columns, maxx)
         # Create the widgets
         self.root = Tk.Tk()
-        self.root.wm_title("Spreadsheet: %s" % self.filename)
+        self.root.wm_title(f"Spreadsheet: {self.filename}")
         self.beacon = Tk.Label(self.root, text="A1",
                                font=('helvetica', 16, 'bold'))
         self.entry = Tk.Entry(self.root)
@@ -697,18 +691,18 @@ class SheetGUI:
             name = ":"
         elif (x1, x2) == (1, sys.maxsize):
             if y1 == y2:
-                name = "%d" % y1
+                name = f"{y1}"
             else:
-                name = "%d:%d" % (y1, y2)
+                name = f"{y1}:{y2}"
         elif (y1, y2) == (1, sys.maxsize):
             if x1 == x2:
-                name = "%s" % colnum2name(x1)
+                name = f"{colnum2name(x1)}"
             else:
-                name = "%s:%s" % (colnum2name(x1), colnum2name(x2))
+                name = f"{colnum2name(x1)}:{colnum2name(x2)}"
         else:
             name1 = cellname(*self.currentxy)
             name2 = cellname(*self.cornerxy)
-            name = "%s:%s" % (name1, name2)
+            name = f"{name1}:{name2}"
         self.beacon['text'] = name
 
 
@@ -806,7 +800,7 @@ def test_basic():
             else:
                 c1 = cellname(x, 1)
                 c2 = cellname(1, y)
-                formula = "%s*%s" % (c1, c2)
+                formula = f"{c1}*{c2}"
                 cell = FormulaCell(formula)
             a.setcell(x, y, cell)
 ##    if os.path.isfile("sheet1.xml"):

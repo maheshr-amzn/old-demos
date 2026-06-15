@@ -24,7 +24,7 @@ database with %(prog)s unless your keys are integers.
 
 """
 
-import getopt
+import argparse
 try:
     import bsddb
 except ImportError:
@@ -53,66 +53,74 @@ def usage():
     sys.stderr.write(__doc__ % globals())
 
 def main(args):
-    try:
-        opts, args = getopt.getopt(args, "hbrdag",
-                                   ["hash", "btree", "recno", "dbm", "anydbm",
-                                    "gdbm"])
-    except getopt.error:
-        usage()
-        return 1
+    parser = argparse.ArgumentParser(
+        description='Read pickle input and write to a database file.')
+    parser.add_argument('-b', '--btree', action='store_const', const='btree',
+                        dest='dbtype', help='open as bsddb btree file')
+    parser.add_argument('-d', '--dbm', action='store_const', const='dbm',
+                        dest='dbtype', help='open as dbm.ndbm file')
+    parser.add_argument('-g', '--gdbm', action='store_const', const='gdbm',
+                        dest='dbtype', help='open as dbm.gnu file')
+    parser.add_argument('-a', '--anydbm', action='store_const', const='anydbm',
+                        dest='dbtype', help='open using dbm (any format)')
+    parser.add_argument('-r', '--recno', action='store_const', const='recno',
+                        dest='dbtype', help='open as bsddb recno file')
+    parser.add_argument('--hash', action='store_const', const='hash',
+                        dest='dbtype', help='open as bsddb hash file (default)')
+    parser.add_argument('args', nargs='+', help='[picklefile] dbfile')
+    parsed = parser.parse_args(args)
 
-    if len(args) == 0 or len(args) > 2:
-        usage()
-        return 1
-    elif len(args) == 1:
+    if len(parsed.args) == 0 or len(parsed.args) > 2:
+        parser.error("expected 1 or 2 positional arguments")
+    elif len(parsed.args) == 1:
         pfile = sys.stdin
-        dbfile = args[0]
+        dbfile = parsed.args[0]
     else:
         try:
-            pfile = open(args[0], 'rb')
+            pfile = open(parsed.args[0], 'rb')
         except IOError:
-            sys.stderr.write("Unable to open %s\n" % args[0])
+            sys.stderr.write(f"Unable to open {parsed.args[0]}\n")
             return 1
-        dbfile = args[1]
+        dbfile = parsed.args[1]
 
+    dbtype = parsed.dbtype or 'hash'
     dbopen = None
-    for opt, arg in opts:
-        if opt in ("-h", "--hash"):
-            try:
-                dbopen = bsddb.hashopen
-            except AttributeError:
-                sys.stderr.write("bsddb module unavailable.\n")
-                return 1
-        elif opt in ("-b", "--btree"):
-            try:
-                dbopen = bsddb.btopen
-            except AttributeError:
-                sys.stderr.write("bsddb module unavailable.\n")
-                return 1
-        elif opt in ("-r", "--recno"):
-            try:
-                dbopen = bsddb.rnopen
-            except AttributeError:
-                sys.stderr.write("bsddb module unavailable.\n")
-                return 1
-        elif opt in ("-a", "--anydbm"):
-            try:
-                dbopen = anydbm.open
-            except AttributeError:
-                sys.stderr.write("dbm module unavailable.\n")
-                return 1
-        elif opt in ("-g", "--gdbm"):
-            try:
-                dbopen = gdbm.open
-            except AttributeError:
-                sys.stderr.write("dbm.gnu module unavailable.\n")
-                return 1
-        elif opt in ("-d", "--dbm"):
-            try:
-                dbopen = dbm.open
-            except AttributeError:
-                sys.stderr.write("dbm.ndbm module unavailable.\n")
-                return 1
+    if dbtype == 'hash':
+        try:
+            dbopen = bsddb.hashopen
+        except AttributeError:
+            sys.stderr.write("bsddb module unavailable.\n")
+            return 1
+    elif dbtype == 'btree':
+        try:
+            dbopen = bsddb.btopen
+        except AttributeError:
+            sys.stderr.write("bsddb module unavailable.\n")
+            return 1
+    elif dbtype == 'recno':
+        try:
+            dbopen = bsddb.rnopen
+        except AttributeError:
+            sys.stderr.write("bsddb module unavailable.\n")
+            return 1
+    elif dbtype == 'anydbm':
+        try:
+            dbopen = anydbm.open
+        except AttributeError:
+            sys.stderr.write("dbm module unavailable.\n")
+            return 1
+    elif dbtype == 'gdbm':
+        try:
+            dbopen = gdbm.open
+        except AttributeError:
+            sys.stderr.write("dbm.gnu module unavailable.\n")
+            return 1
+    elif dbtype == 'dbm':
+        try:
+            dbopen = dbm.open
+        except AttributeError:
+            sys.stderr.write("dbm.ndbm module unavailable.\n")
+            return 1
     if dbopen is None:
         if bsddb is None:
             sys.stderr.write("bsddb module unavailable - ")
@@ -124,7 +132,7 @@ def main(args):
     try:
         db = dbopen(dbfile, 'c')
     except bsddb.error:
-        sys.stderr.write("Unable to open %s.  " % dbfile)
+        sys.stderr.write(f"Unable to open {dbfile}.  ")
         sys.stderr.write("Check for format or version mismatch.\n")
         return 1
     else:
