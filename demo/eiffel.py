@@ -33,8 +33,8 @@ class EiffelBaseMetaClass(type):
             elif isinstance(v, function):
                 methods.append(k)
         for m in methods:
-            pre = dict.get("%s_pre" % m)
-            post = dict.get("%s_post" % m)
+            pre = dict.get(f"{m}_pre")
+            post = dict.get(f"{m}_post")
             if pre or post:
                 dict[m] = cls.make_eiffel_method(dict[m], pre, post)
 

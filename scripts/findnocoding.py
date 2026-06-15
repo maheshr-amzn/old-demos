@@ -7,7 +7,7 @@ Usage: findnocoding.py dir1 [dir2...]
 
 __author__ = "Oleg Broytmann, Georg Brandl"
 
-import sys, os, re, getopt
+import sys, os, re, argparse
 
 # our pysource module finds Python source files
 try:
@@ -73,35 +73,27 @@ def needs_declaration(fullpath):
     return True
 
 
-usage = """Usage: %s [-cd] paths...
+usage = f"""Usage: {sys.argv[0]} [-cd] paths...
     -c: recognize Python source files trying to compile them
-    -d: debug output""" % sys.argv[0]
+    -d: debug output"""
 
 if __name__ == '__main__':
 
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'cd')
-    except getopt.error as msg:
-        print(msg, file=sys.stderr)
-        print(usage, file=sys.stderr)
-        sys.exit(1)
+    parser = argparse.ArgumentParser(description='List Python files that require a coding directive')
+    parser.add_argument('-c', action='store_true', help='recognize by compiling')
+    parser.add_argument('-d', action='store_true', dest='debug', help='debug output')
+    parser.add_argument('paths', nargs='+', help='files or directories to check')
+    args = parser.parse_args()
 
     is_python = pysource.looks_like_python
-    debug = False
+    debug = args.debug
 
-    for o, a in opts:
-        if o == '-c':
-            is_python = pysource.can_be_compiled
-        elif o == '-d':
-            debug = True
+    if args.c:
+        is_python = pysource.can_be_compiled
 
-    if not args:
-        print(usage, file=sys.stderr)
-        sys.exit(1)
-
-    for fullpath in pysource.walk_python_files(args, is_python):
+    for fullpath in pysource.walk_python_files(args.paths, is_python):
         if debug:
-            print("Testing for coding: %s" % fullpath)
+            print(f"Testing for coding: {fullpath}")
         result = needs_declaration(fullpath)
         if result:
             print(fullpath)

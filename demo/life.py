@@ -62,13 +62,13 @@ class LifeBoard:
     def set(self, y, x):
         """Set a cell to the live state"""
         if x < 0 or self.X <= x or y < 0 or self.Y <= y:
-            raise ValueError("Coordinates out of range %i,%i" % (y, x))
+            raise ValueError(f"Coordinates out of range {y},{x}")
         self.state[x, y] = 1
 
     def toggle(self, y, x):
         """Toggle a cell's state between live and dead"""
         if x < 0 or self.X <= x or y < 0 or self.Y <= y:
-            raise ValueError("Coordinates out of range %i,%i" % (y, x))
+            raise ValueError(f"Coordinates out of range {y},{x}")
         if (x, y) in self.state:
             del self.state[x, y]
             self.scr.addch(y + 1, x + 1, ' ')

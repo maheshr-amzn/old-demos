@@ -34,7 +34,7 @@ def main(args):
         if matches:
             print("***", arg, "matches", "***")
             for match in matches:
-                print("%s (%d)" % match)
+                print(f"{match[0]} ({match[1]})")
 
 if __name__ == "__main__":
     main(sys.argv[1:])

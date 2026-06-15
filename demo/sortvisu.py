@@ -60,7 +60,7 @@ class Array:
                            height=(self.maxvalue+1)*YGRID)
         for i in range(self.size):
             self.items.append(ArrayItem(self, i, data[i]))
-        self.reset("Sort demo, size %d" % self.size)
+        self.reset(f"Sort demo, size {self.size}")
 
     speed = "normal"
 
@@ -187,7 +187,7 @@ class Array:
         self.updatereport()
 
     def updatereport(self):
-        text = "%d cmps, %d swaps" % (self.ncompares, self.nswaps)
+        text = f"{self.ncompares} cmps, {self.nswaps} swaps"
         self.report.config(text=text)
 
 
@@ -362,12 +362,12 @@ def interpolate(oldpts, newpts, n):
 def uniform(array):
     size = array.getsize()
     array.setdata([(size+1)//2] * size)
-    array.reset("Uniform data, size %d" % size)
+    array.reset(f"Uniform data, size {size}")
 
 def distinct(array):
     size = array.getsize()
     array.setdata(range(1, size+1))
-    array.reset("Distinct data, size %d" % size)
+    array.reset(f"Distinct data, size {size}")
 
 def randomize(array):
     array.reset("Randomizing")
