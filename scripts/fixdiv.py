@@ -131,36 +131,28 @@ Notes:
 """
 
 import sys
-import getopt
+import argparse
 import re
 import tokenize
 
 multi_ok = 0
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "hm")
-    except getopt.error as msg:
-        usage(msg)
-        return 2
-    for o, a in opts:
-        if o == "-h":
-            print(__doc__)
-            return
-        if o == "-m":
-            global multi_ok
-            multi_ok = 1
-    if not args:
-        usage("at least one file argument is required")
-        return 2
-    if args[1:]:
-        sys.stderr.write("%s: extra file arguments ignored\n", sys.argv[0])
-    warnings = readwarnings(args[0])
+    global multi_ok
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('-m', action='store_true',
+                        help='suppress warnings about multiple / operators per line')
+    parser.add_argument('file', help='warnings file to process')
+    args = parser.parse_args()
+    if args.m:
+        multi_ok = 1
+    warnings = readwarnings(args.file)
     if warnings is None:
         return 1
     files = list(warnings.keys())
     if not files:
-        print("No classic division warnings read from", args[0])
+        print("No classic division warnings read from", args.file)
         return
     files.sort()
     exit = None
@@ -170,7 +162,7 @@ def main():
     return exit
 
 def usage(msg):
-    sys.stderr.write("%s: %s\n" % (sys.argv[0], msg))
+    sys.stderr.write(f"{sys.argv[0]}: {msg}\n")
     sys.stderr.write("Usage: %s [-m] warnings\n" % sys.argv[0])
     sys.stderr.write("Try `%s -h' for more information.\n" % sys.argv[0])
 
@@ -252,7 +244,7 @@ def process(filename, list):
                             print("*** More than one / operator in line", rows[0])
                         else:
                             print("*** More than one / operator per statement", end=' ')
-                            print("in lines %d-%d" % (rows[0], rows[-1]))
+                            print(f"in lines {rows[0]}-{rows[-1]}")
                 intlong = []
                 floatcomplex = []
                 bad = []
@@ -277,7 +269,7 @@ def process(filename, list):
                         print("*** Bad warning for line %d:" % row, bad)
                         print("*", line)
                     elif intlong and not floatcomplex:
-                        print("%dc%d" % (row, row))
+                        print(f"{row}c{row}")
                         print("<", line)
                         print("---")
                         print(">", line[:col] + "/" + line[col:])
@@ -301,14 +293,14 @@ def reportphantomwarnings(warnings, f):
     for block in blocks:
         row = block[0]
         whats = "/".join(block[1:])
-        print("*** Phantom %s warnings for line %d:" % (whats, row))
+        print(f"*** Phantom {whats} warnings for line {row}:")
         f.report(row, mark="*")
 
 def report(slashes, message):
     lastrow = None
     for (row, col), line in slashes:
         if row != lastrow:
-            print("*** %s on line %d:" % (message, row))
+            print(f"*** {message} on line {row}:")
             print("*", chop(line))
             lastrow = row
 

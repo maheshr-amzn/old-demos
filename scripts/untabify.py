@@ -4,25 +4,18 @@
 
 import os
 import sys
-import getopt
+import argparse
 import tokenize
 
 def main():
-    tabsize = 8
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "t:")
-        if not args:
-            raise getopt.error("At least one file argument required")
-    except getopt.error as msg:
-        print(msg)
-        print("usage:", sys.argv[0], "[-t tabwidth] file ...")
-        return
-    for optname, optvalue in opts:
-        if optname == '-t':
-            tabsize = int(optvalue)
+    parser = argparse.ArgumentParser(description='Replace tabs with spaces in argument files.')
+    parser.add_argument('-t', type=int, default=8, metavar='tabwidth',
+                        help='tab width (default: 8)')
+    parser.add_argument('files', nargs='+', help='files to process')
+    args = parser.parse_args()
 
-    for filename in args:
-        process(filename, tabsize)
+    for filename in args.files:
+        process(filename, args.t)
 
 
 def process(filename, tabsize, verbose=True):

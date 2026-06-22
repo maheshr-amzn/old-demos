@@ -38,7 +38,7 @@ import sys
 import re
 import os
 from stat import *
-import getopt
+import argparse
 
 err = sys.stderr.write
 dbg = err
@@ -60,24 +60,23 @@ def usage():
     err('inside a comment even when -c is specified.\n')
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'crs:')
-    except getopt.error as msg:
-        err('Options error: ' + str(msg) + '\n')
-        usage()
-        sys.exit(2)
+    parser = argparse.ArgumentParser(description='Fix C identifiers in source files.')
+    parser.add_argument('-c', action='store_true', dest='docomments',
+                        help='substitute inside comments')
+    parser.add_argument('-r', action='store_true', dest='reverse',
+                        help='reverse direction for following -s options')
+    parser.add_argument('-s', action='append', default=[], dest='substfiles',
+                        metavar='file', help='add a file of substitutions')
+    parser.add_argument('files', nargs='+', help='file or directory paths')
+    args = parser.parse_args()
     bad = 0
-    if not args: # No arguments
-        usage()
-        sys.exit(2)
-    for opt, arg in opts:
-        if opt == '-c':
-            setdocomments()
-        if opt == '-r':
-            setreverse()
-        if opt == '-s':
-            addsubst(arg)
-    for arg in args:
+    if args.docomments:
+        setdocomments()
+    if args.reverse:
+        setreverse()
+    for substfile in args.substfiles:
+        addsubst(substfile)
+    for arg in args.files:
         if os.path.isdir(arg):
             if recursedown(arg): bad = 1
         elif os.path.islink(arg):

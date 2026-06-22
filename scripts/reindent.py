@@ -67,37 +67,29 @@ def errprint(*args):
     sys.stderr.write("\n")
 
 def main():
-    import getopt
+    import argparse
     global verbose, recurse, dryrun, makebackup, spec_newline
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "drnvh",
-            ["dryrun", "recurse", "nobackup", "verbose", "newline=", "help"])
-    except getopt.error as msg:
-        usage(msg)
-        return
-    for o, a in opts:
-        if o in ('-d', '--dryrun'):
-            dryrun = True
-        elif o in ('-r', '--recurse'):
-            recurse = True
-        elif o in ('-n', '--nobackup'):
-            makebackup = False
-        elif o in ('-v', '--verbose'):
-            verbose = True
-        elif o in ('--newline',):
-            if not a.upper() in ('CRLF', 'LF'):
-                usage()
-                return
-            spec_newline = dict(CRLF='\r\n', LF='\n')[a.upper()]
-        elif o in ('-h', '--help'):
-            usage()
-            return
-    if not args:
+    parser = argparse.ArgumentParser(description='Reindent Python files.')
+    parser.add_argument('-d', '--dryrun', action='store_true', help='dry run')
+    parser.add_argument('-r', '--recurse', action='store_true', help='recurse into subdirectories')
+    parser.add_argument('-n', '--nobackup', action='store_true', help='no backup file')
+    parser.add_argument('-v', '--verbose', action='store_true', help='verbose output')
+    parser.add_argument('--newline', choices=['CRLF', 'LF', 'crlf', 'lf'],
+                        help='newline style')
+    parser.add_argument('files', nargs='*', help='file or directory paths')
+    args = parser.parse_args()
+    dryrun = args.dryrun
+    recurse = args.recurse
+    makebackup = not args.nobackup
+    verbose = args.verbose
+    if args.newline:
+        spec_newline = dict(CRLF='\r\n', LF='\n')[args.newline.upper()]
+    if not args.files:
         r = Reindenter(sys.stdin)
         r.run()
         r.write(sys.stdout)
         return
-    for arg in args:
+    for arg in args.files:
         check(arg)
 
 
