@@ -30,7 +30,7 @@ import sys
 import re
 import os
 from stat import *
-import getopt
+import argparse
 
 err = sys.stderr.write
 dbg = err
@@ -50,35 +50,30 @@ def main():
     global keep_flags
     global add_flags
 
-    usage = ('usage: %s -i /interpreter -p -n -k -a file-or-directory ...\n' %
-             sys.argv[0])
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'i:a:kpn')
-    except getopt.error as msg:
-        err(str(msg) + '\n')
-        err(usage)
-        sys.exit(2)
-    for o, a in opts:
-        if o == '-i':
-            new_interpreter = a.encode()
-        if o == '-p':
-            preserve_timestamps = True
-        if o == '-n':
-            create_backup = False
-        if o == '-k':
-            keep_flags = True
-        if o == '-a':
-            add_flags = a.encode()
-            if b' ' in add_flags:
-                err("-a option doesn't support whitespaces")
-                sys.exit(2)
-    if not new_interpreter or not new_interpreter.startswith(b'/') or \
-           not args:
-        err('-i option or file-or-directory missing\n')
-        err(usage)
+    parser = argparse.ArgumentParser(description='Fix the shebang line of Python scripts.')
+    parser.add_argument('-i', required=True, metavar='/interpreter',
+                        help='new interpreter path (must start with /)')
+    parser.add_argument('-p', action='store_true', help='preserve timestamps')
+    parser.add_argument('-n', action='store_true', help='no backup')
+    parser.add_argument('-k', action='store_true', help='keep flags from original shebang')
+    parser.add_argument('-a', metavar='flag', default='',
+                        help='add a single flag to the shebang')
+    parser.add_argument('files', nargs='+', help='file or directory paths')
+    args = parser.parse_args()
+    new_interpreter = args.i.encode()
+    preserve_timestamps = args.p
+    create_backup = not args.n
+    keep_flags = args.k
+    if args.a:
+        add_flags = args.a.encode()
+        if b' ' in add_flags:
+            err("-a option doesn't support whitespaces")
+            sys.exit(2)
+    if not new_interpreter.startswith(b'/'):
+        err('-i option must start with /\n')
         sys.exit(2)
     bad = 0
-    for arg in args:
+    for arg in args.files:
         if os.path.isdir(arg):
             if recursedown(arg): bad = 1
         elif os.path.islink(arg):

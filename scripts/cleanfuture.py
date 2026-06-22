@@ -55,24 +55,22 @@ def errprint(*args):
     sys.stderr.write(msg)
 
 def main():
-    import getopt
+    import argparse
     global verbose, recurse, dryrun
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "drv")
-    except getopt.error as msg:
-        errprint(msg)
-        return
-    for o, a in opts:
-        if o == '-d':
-            dryrun += 1
-        elif o == '-r':
-            recurse += 1
-        elif o == '-v':
-            verbose += 1
-    if not args:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('-d', action='count', default=0, help='dry run')
+    parser.add_argument('-r', action='count', default=0, help='recurse into subdirectories')
+    parser.add_argument('-v', action='count', default=0, help='verbose')
+    parser.add_argument('paths', nargs='*', help='file or directory paths')
+    args = parser.parse_args()
+    dryrun = args.d
+    recurse = args.r
+    verbose = args.v
+    if not args.paths:
         errprint("Usage:", __doc__)
         return
-    for arg in args:
+    for arg in args.paths:
         check(arg)
 
 def check(file):
@@ -93,7 +91,7 @@ def check(file):
     try:
         f = open(file)
     except IOError as msg:
-        errprint("%r: I/O Error: %s" % (file, str(msg)))
+        errprint(f"{file!r}: I/O Error: {str(msg)}")
         return
 
     with f:
@@ -107,7 +105,7 @@ def check(file):
             if dryrun:
                 print("But this is a dry run, so leaving it alone.")
         for s, e, line in changed:
-            print("%r lines %d-%d" % (file, s+1, e+1))
+            print(f"{file!r} lines {s+1}-{e+1}")
             for i in range(s, e+1):
                 print(ff.lines[i], end=' ')
             if line is None:

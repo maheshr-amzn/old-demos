@@ -388,9 +388,11 @@ class FormulaCell(BaseCell):
 
     def recalc(self, ns):
         if self.value is None:
+            # WARNING: eval() executes arbitrary code. Do not use this
+            # spreadsheet with untrusted input files or formulas.
             try:
                 self.value = eval(self.translated, ns)
-            except:
+            except Exception:
                 exc = sys.exc_info()[0]
                 if hasattr(exc, "__name__"):
                     self.value = exc.__name__

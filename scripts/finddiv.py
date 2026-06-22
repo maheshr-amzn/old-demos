@@ -17,27 +17,20 @@ of files that contain at least one / or /= operator.
 
 import os
 import sys
-import getopt
+import argparse
 import tokenize
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "lh")
-    except getopt.error as msg:
-        usage(msg)
-        return 2
-    if not args:
-        usage("at least one file argument is required")
-        return 2
-    listnames = 0
-    for o, a in opts:
-        if o == "-h":
-            print(__doc__)
-            return
-        if o == "-l":
-            listnames = 1
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('-l', action='store_true', help='list filenames only')
+    parser.add_argument('files', nargs='*', help='file or directory paths')
+    args = parser.parse_args()
+    if not args.files:
+        parser.error("at least one file argument is required")
+    listnames = 1 if args.l else 0
     exit = None
-    for filename in args:
+    for filename in args.files:
         x = process(filename, listnames)
         exit = exit or x
     return exit

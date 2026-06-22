@@ -7,21 +7,15 @@
 import os
 import sys
 import re
-import getopt
+import argparse
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], '')
-        if len(args) < 2:
-            raise getopt.GetoptError('not enough arguments', None)
-    except getopt.GetoptError as msg:
-        sys.stdout = sys.stderr
-        print(msg)
-        print('usage: findlinksto pattern directory ...')
-        sys.exit(2)
-    pat, dirs = args[0], args[1:]
-    prog = re.compile(pat)
-    for dirname in dirs:
+    parser = argparse.ArgumentParser(description='Find symbolic links to a path matching a regular expression.')
+    parser.add_argument('pattern', help='regex pattern to match link targets')
+    parser.add_argument('directories', nargs='+', help='directories to search')
+    args = parser.parse_args()
+    prog = re.compile(args.pattern)
+    for dirname in args.directories:
         os.walk(dirname, visit, prog)
 
 def visit(prog, dirname, names):

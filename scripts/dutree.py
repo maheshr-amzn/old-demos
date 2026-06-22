@@ -1,21 +1,21 @@
 #! /usr/bin/env python3
 # Format du output in a tree shape
 
-import os, sys, errno
+import subprocess, sys, errno
 
 def main():
     total, d = None, {}
-    with os.popen('du ' + ' '.join(sys.argv[1:])) as p:
-        for line in p:
-            i = 0
-            while line[i] in '0123456789': i = i+1
-            size = eval(line[:i])
-            while line[i] in ' \t': i = i+1
-            filename = line[i:-1]
-            comps = filename.split('/')
-            if comps[0] == '': comps[0] = '/'
-            if comps[len(comps)-1] == '': del comps[len(comps)-1]
-            total, d = store(size, comps, total, d)
+    result = subprocess.run(['du'] + sys.argv[1:], capture_output=True, text=True)
+    for line in result.stdout.splitlines():
+        i = 0
+        while line[i] in '0123456789': i = i+1
+        size = int(line[:i])
+        while line[i] in ' \t': i = i+1
+        filename = line[i:]
+        comps = filename.split('/')
+        if comps[0] == '': comps[0] = '/'
+        if comps[len(comps)-1] == '': del comps[len(comps)-1]
+        total, d = store(size, comps, total, d)
     try:
         display(total, d)
     except IOError as e:
