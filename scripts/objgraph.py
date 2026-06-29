@@ -21,7 +21,7 @@
 
 import sys
 import os
-import getopt
+import argparse
 import re
 
 # Types of symbols.
@@ -151,32 +151,19 @@ def warndups():
 # Main program
 #
 def main():
-    try:
-        optlist, args = getopt.getopt(sys.argv[1:], 'cdu')
-    except getopt.error:
-        sys.stdout = sys.stderr
-        print('Usage:', os.path.basename(sys.argv[0]), end=' ')
-        print('[-cdu] [file] ...')
-        print('-c: print callers per objectfile')
-        print('-d: print callees per objectfile')
-        print('-u: print usage of undefined symbols')
-        print('If none of -cdu is specified, all are assumed.')
-        print('Use "nm -o" to generate the input')
-        print('e.g.: nm -o /lib/libc.a | objgraph')
-        return 1
-    optu = optc = optd = 0
-    for opt, void in optlist:
-        if opt == '-u':
-            optu = 1
-        elif opt == '-c':
-            optc = 1
-        elif opt == '-d':
-            optd = 1
-    if optu == optc == optd == 0:
+    parser = argparse.ArgumentParser(
+        description='Read "nm -o" input and print various listings')
+    parser.add_argument('-c', action='store_true', help='print callers per objectfile')
+    parser.add_argument('-d', action='store_true', help='print callees per objectfile')
+    parser.add_argument('-u', action='store_true', help='print usage of undefined symbols')
+    parser.add_argument('files', nargs='*', default=['-'], help='input files (default: stdin)')
+    args = parser.parse_args()
+    optc = args.c
+    optd = args.d
+    optu = args.u
+    if not optc and not optd and not optu:
         optu = optc = optd = 1
-    if not args:
-        args = ['-']
-    for filename in args:
+    for filename in args.files:
         if filename == '-':
             readinput(sys.stdin)
         else:

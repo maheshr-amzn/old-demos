@@ -451,52 +451,34 @@ def error_both(op1, op2):
 # end def error_both
 
 def test():
-    import getopt
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'cdrs:t:e')
-    except getopt.error as msg:
-        sys.stderr.write('Error: %s\n' % msg)
-        sys.stderr.write(usage)
-        sys.exit(2)
-    # end try
-    action = None
-    stepsize = STEPSIZE
-    tabsize = TABSIZE
-    expandtabs = EXPANDTABS
-    for o, a in opts:
-        if o == '-c':
-            if action: error_both(o, action)
-            # end if
-            action = 'complete'
-        elif o == '-d':
-            if action: error_both(o, action)
-            # end if
-            action = 'delete'
-        elif o == '-r':
-            if action: error_both(o, action)
-            # end if
-            action = 'reformat'
-        elif o == '-s':
-            stepsize = int(a)
-        elif o == '-t':
-            tabsize = int(a)
-        elif o == '-e':
-            expandtabs = True
-        # end if
-    # end for
-    if not action:
-        sys.stderr.write(
-                'You must specify -c(omplete), -d(elete) or -r(eformat)\n')
-        sys.stderr.write(usage)
-        sys.exit(2)
-    # end if
-    if not args or args == ['-']:
-        action = eval(action + '_filter')
-        action(sys.stdin, sys.stdout, stepsize, tabsize, expandtabs)
+    import argparse
+    parser = argparse.ArgumentParser(description='Python indentation tool')
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('-c', action='store_const', const='complete', dest='action',
+                       help='complete a correctly indented program')
+    group.add_argument('-d', action='store_const', const='delete', dest='action',
+                       help='delete #end directives')
+    group.add_argument('-r', action='store_const', const='reformat', dest='action',
+                       help='reformat a completed program')
+    parser.add_argument('-s', type=int, default=STEPSIZE, dest='stepsize',
+                        help='indentation step (default %d)' % STEPSIZE)
+    parser.add_argument('-t', type=int, default=TABSIZE, dest='tabsize',
+                        help='tab size (default %d)' % TABSIZE)
+    parser.add_argument('-e', action='store_true', dest='expandtabs',
+                        help='expand TABs into spaces')
+    parser.add_argument('files', nargs='*', help='input files')
+    args = parser.parse_args()
+    action = args.action
+    stepsize = args.stepsize
+    tabsize = args.tabsize
+    expandtabs = args.expandtabs
+    if not args.files or args.files == ['-']:
+        action_func = eval(action + '_filter')
+        action_func(sys.stdin, sys.stdout, stepsize, tabsize, expandtabs)
     else:
-        action = eval(action + '_file')
-        for filename in args:
-            action(filename, stepsize, tabsize, expandtabs)
+        action_func = eval(action + '_file')
+        for filename in args.files:
+            action_func(filename, stepsize, tabsize, expandtabs)
         # end for
     # end if
 # end def test
