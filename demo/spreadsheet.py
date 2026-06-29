@@ -388,6 +388,9 @@ class FormulaCell(BaseCell):
 
     def recalc(self, ns):
         if self.value is None:
+            # WARNING: eval() on user-provided formula is a security risk.
+            # Untrusted input could execute arbitrary code. Only use with
+            # trusted spreadsheet files.
             try:
                 self.value = eval(self.translated, ns)
             except:

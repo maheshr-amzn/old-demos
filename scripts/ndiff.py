@@ -82,33 +82,25 @@ def fcompare(f1name, f2name):
 # return false iff a problem
 
 def main(args):
-    import getopt
-    try:
-        opts, args = getopt.getopt(args, "qr:")
-    except getopt.error as detail:
-        return fail(str(detail))
-    noisy = 1
-    qseen = rseen = 0
-    for opt, val in opts:
-        if opt == "-q":
-            qseen = 1
-            noisy = 0
-        elif opt == "-r":
-            rseen = 1
-            whichfile = val
-    if qseen and rseen:
+    import argparse
+    parser = argparse.ArgumentParser(description='Human-friendly file difference report')
+    parser.add_argument('-q', action='store_true', dest='quiet',
+                        help='quiet mode (no header)')
+    parser.add_argument('-r', dest='restore', choices=['1', '2'],
+                        help='restore file1 (-r1) or file2 (-r2) from ndiff output')
+    parser.add_argument('files', nargs='*', help='two files to compare')
+    parsed = parser.parse_args(args)
+    if parsed.quiet and parsed.restore:
         return fail("can't specify both -q and -r")
-    if rseen:
-        if args:
+    if parsed.restore:
+        if parsed.files:
             return fail("no args allowed with -r option")
-        if whichfile in ("1", "2"):
-            restore(whichfile)
-            return 1
-        return fail("-r value must be 1 or 2")
-    if len(args) != 2:
+        restore(parsed.restore)
+        return 1
+    if len(parsed.files) != 2:
         return fail("need 2 filename args")
-    f1name, f2name = args
-    if noisy:
+    f1name, f2name = parsed.files
+    if not parsed.quiet:
         print('-:', f1name)
         print('+:', f2name)
     return fcompare(f1name, f2name)

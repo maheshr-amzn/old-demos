@@ -131,36 +131,29 @@ Notes:
 """
 
 import sys
-import getopt
+import argparse
 import re
 import tokenize
 
 multi_ok = 0
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "hm")
-    except getopt.error as msg:
-        usage(msg)
-        return 2
-    for o, a in opts:
-        if o == "-h":
-            print(__doc__)
-            return
-        if o == "-m":
-            global multi_ok
-            multi_ok = 1
-    if not args:
-        usage("at least one file argument is required")
-        return 2
-    if args[1:]:
+    parser = argparse.ArgumentParser(description='Fix division operators based on warnings')
+    parser.add_argument('-m', action='store_true', dest='multi_ok',
+                        help='suppress warnings about multiple / operators per statement')
+    parser.add_argument('files', nargs='+', help='warnings file(s)')
+    args = parser.parse_args()
+    global multi_ok
+    if args.multi_ok:
+        multi_ok = 1
+    if args.files[1:]:
         sys.stderr.write("%s: extra file arguments ignored\n", sys.argv[0])
-    warnings = readwarnings(args[0])
+    warnings = readwarnings(args.files[0])
     if warnings is None:
         return 1
     files = list(warnings.keys())
     if not files:
-        print("No classic division warnings read from", args[0])
+        print("No classic division warnings read from", args.files[0])
         return
     files.sort()
     exit = None
