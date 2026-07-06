@@ -38,7 +38,7 @@ import sys
 import re
 import os
 from stat import *
-import getopt
+import argparse
 
 err = sys.stderr.write
 dbg = err
@@ -60,24 +60,26 @@ def usage():
     err('inside a comment even when -c is specified.\n')
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'crs:')
-    except getopt.error as msg:
-        err('Options error: ' + str(msg) + '\n')
-        usage()
-        sys.exit(2)
+    parser = argparse.ArgumentParser(
+        description='Perform massive identifier substitution on C source files.')
+    parser.add_argument('-c', action='store_true',
+                        help='substitute inside comments')
+    parser.add_argument('-r', action='store_true',
+                        help='reverse direction for substitutions')
+    parser.add_argument('-s', action='append', default=[], dest='substfiles',
+                        help='add a file of substitutions')
+    parser.add_argument('args', nargs='+',
+                        help='files or directories to process')
+    parsed = parser.parse_args()
+
+    if parsed.c:
+        setdocomments()
+    if parsed.r:
+        setreverse()
+    for substfile in parsed.substfiles:
+        addsubst(substfile)
     bad = 0
-    if not args: # No arguments
-        usage()
-        sys.exit(2)
-    for opt, arg in opts:
-        if opt == '-c':
-            setdocomments()
-        if opt == '-r':
-            setreverse()
-        if opt == '-s':
-            addsubst(arg)
-    for arg in args:
+    for arg in parsed.args:
         if os.path.isdir(arg):
             if recursedown(arg): bad = 1
         elif os.path.islink(arg):

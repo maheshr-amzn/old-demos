@@ -55,24 +55,22 @@ def errprint(*args):
     sys.stderr.write(msg)
 
 def main():
-    import getopt
+    import argparse
     global verbose, recurse, dryrun
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "drv")
-    except getopt.error as msg:
-        errprint(msg)
-        return
-    for o, a in opts:
-        if o == '-d':
-            dryrun += 1
-        elif o == '-r':
-            recurse += 1
-        elif o == '-v':
-            verbose += 1
-    if not args:
-        errprint("Usage:", __doc__)
-        return
-    for arg in args:
+    parser = argparse.ArgumentParser(
+        description='Remove obsolete future statements from Python files.')
+    parser.add_argument('-d', action='count', default=0, dest='dryrun',
+                        help='dry run - analyze but do not change files')
+    parser.add_argument('-r', action='count', default=0, dest='recurse',
+                        help='recurse into subdirectories')
+    parser.add_argument('-v', action='count', default=0, dest='verbose',
+                        help='verbose output')
+    parser.add_argument('paths', nargs='+', help='files or directories to process')
+    args = parser.parse_args()
+    dryrun = args.dryrun
+    recurse = args.recurse
+    verbose = args.verbose
+    for arg in args.paths:
         check(arg)
 
 def check(file):
@@ -93,7 +91,7 @@ def check(file):
     try:
         f = open(file)
     except IOError as msg:
-        errprint("%r: I/O Error: %s" % (file, str(msg)))
+        errprint(f"{file!r}: I/O Error: {str(msg)}")
         return
 
     with f:
@@ -107,7 +105,7 @@ def check(file):
             if dryrun:
                 print("But this is a dry run, so leaving it alone.")
         for s, e, line in changed:
-            print("%r lines %d-%d" % (file, s+1, e+1))
+            print(f"{file!r} lines {s+1}-{e+1}")
             for i in range(s, e+1):
                 print(ff.lines[i], end=' ')
             if line is None:
