@@ -40,7 +40,7 @@ def process(filename, listnames):
     try:
         fp = open(filename)
     except IOError as msg:
-        sys.stderr.write("Can't open: %s\n" % msg)
+        sys.stderr.write(f"Can't open: {msg}\n")
         return 1
     with fp:
         g = tokenize.generate_tokens(fp.readline)
@@ -58,7 +58,7 @@ def processdir(dir, listnames):
     try:
         names = os.listdir(dir)
     except OSError as msg:
-        sys.stderr.write("Can't list directory: %s\n" % dir)
+        sys.stderr.write(f"Can't list directory: {dir}\n")
         return 1
     files = []
     for name in names:

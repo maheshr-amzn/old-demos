@@ -135,8 +135,8 @@ class PythonIndenter:
     def error(self, fmt, *args):
         if args: fmt = fmt % args
         # end if
-        sys.stderr.write('Error at line %d: %s\n' % (self.lineno, fmt))
-        self.write('### %s ###\n' % fmt)
+        sys.stderr.write(f'Error at line {self.lineno}: {fmt}\n')
+        self.write(f'### {fmt} ###\n')
     # end def error
 
     def getline(self):
@@ -198,7 +198,7 @@ class PythonIndenter:
         if stack:
             self.error('unterminated keywords')
             for kwa, kwb in stack:
-                self.write('\t%s\n' % kwa)
+                self.write(f'\t{kwa}\n')
             # end for
         # end if
     # end def reformat
@@ -268,10 +268,9 @@ class PythonIndenter:
             while indent < current:
                 if firstkw:
                     if topid:
-                        s = '# end %s %s\n' % (
-                                firstkw, topid)
+                        s = f'# end {firstkw} {topid}\n'
                     else:
-                        s = '# end %s\n' % firstkw
+                        s = f'# end {firstkw}\n'
                     # end if
                     self.write(currentws + s)
                     firstkw = lastkw = ''
@@ -287,10 +286,9 @@ class PythonIndenter:
                     firstkw = lastkw = ''
                 elif not thiskw or thiskw in start:
                     if topid:
-                        s = '# end %s %s\n' % (
-                                firstkw, topid)
+                        s = f'# end {firstkw} {topid}\n'
                     else:
-                        s = '# end %s\n' % firstkw
+                        s = f'# end {firstkw}\n'
                     # end if
                     self.write(currentws + s)
                     firstkw = lastkw = topid = ''
