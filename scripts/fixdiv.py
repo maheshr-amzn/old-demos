@@ -131,31 +131,24 @@ Notes:
 """
 
 import sys
-import getopt
+import argparse
 import re
 import tokenize
 
 multi_ok = 0
 
 def main():
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], "hm")
-    except getopt.error as msg:
-        usage(msg)
-        return 2
-    for o, a in opts:
-        if o == "-h":
-            print(__doc__)
-            return
-        if o == "-m":
-            global multi_ok
-            multi_ok = 1
-    if not args:
-        usage("at least one file argument is required")
-        return 2
-    if args[1:]:
-        sys.stderr.write("%s: extra file arguments ignored\n", sys.argv[0])
-    warnings = readwarnings(args[0])
+    parser = argparse.ArgumentParser(
+        description='Tool to fix division operators based on warnings.')
+    parser.add_argument('-m', action='store_true',
+                        help='suppress warnings about multiple / operators per line')
+    parser.add_argument('warnings_file', help='file containing division warnings')
+    args = parser.parse_args()
+
+    global multi_ok
+    if args.m:
+        multi_ok = 1
+    warnings = readwarnings(args.warnings_file)
     if warnings is None:
         return 1
     files = list(warnings.keys())
@@ -168,11 +161,6 @@ def main():
         x = process(filename, warnings[filename])
         exit = exit or x
     return exit
-
-def usage(msg):
-    sys.stderr.write("%s: %s\n" % (sys.argv[0], msg))
-    sys.stderr.write("Usage: %s [-m] warnings\n" % sys.argv[0])
-    sys.stderr.write("Try `%s -h' for more information.\n" % sys.argv[0])
 
 PATTERN = (r"^(.+?):(\d+): DeprecationWarning: "
            r"classic (int|long|float|complex) division$")

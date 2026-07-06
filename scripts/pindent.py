@@ -135,8 +135,8 @@ class PythonIndenter:
     def error(self, fmt, *args):
         if args: fmt = fmt % args
         # end if
-        sys.stderr.write('Error at line %d: %s\n' % (self.lineno, fmt))
-        self.write('### %s ###\n' % fmt)
+        sys.stderr.write(f'Error at line {self.lineno}: {fmt}\n')
+        self.write(f'### {fmt} ###\n')
     # end def error
 
     def getline(self):
@@ -198,7 +198,7 @@ class PythonIndenter:
         if stack:
             self.error('unterminated keywords')
             for kwa, kwb in stack:
-                self.write('\t%s\n' % kwa)
+                self.write(f'\t{kwa}\n')
             # end for
         # end if
     # end def reformat
@@ -268,10 +268,9 @@ class PythonIndenter:
             while indent < current:
                 if firstkw:
                     if topid:
-                        s = '# end %s %s\n' % (
-                                firstkw, topid)
+                        s = f'# end {firstkw} {topid}\n'
                     else:
-                        s = '# end %s\n' % firstkw
+                        s = f'# end {firstkw}\n'
                     # end if
                     self.write(currentws + s)
                     firstkw = lastkw = ''
@@ -287,10 +286,9 @@ class PythonIndenter:
                     firstkw = lastkw = ''
                 elif not thiskw or thiskw in start:
                     if topid:
-                        s = '# end %s %s\n' % (
-                                firstkw, topid)
+                        s = f'# end {firstkw} {topid}\n'
                     else:
-                        s = '# end %s\n' % firstkw
+                        s = f'# end {firstkw}\n'
                     # end if
                     self.write(currentws + s)
                     firstkw = lastkw = topid = ''
@@ -451,52 +449,36 @@ def error_both(op1, op2):
 # end def error_both
 
 def test():
-    import getopt
-    try:
-        opts, args = getopt.getopt(sys.argv[1:], 'cdrs:t:e')
-    except getopt.error as msg:
-        sys.stderr.write('Error: %s\n' % msg)
-        sys.stderr.write(usage)
-        sys.exit(2)
-    # end try
-    action = None
-    stepsize = STEPSIZE
-    tabsize = TABSIZE
-    expandtabs = EXPANDTABS
-    for o, a in opts:
-        if o == '-c':
-            if action: error_both(o, action)
-            # end if
-            action = 'complete'
-        elif o == '-d':
-            if action: error_both(o, action)
-            # end if
-            action = 'delete'
-        elif o == '-r':
-            if action: error_both(o, action)
-            # end if
-            action = 'reformat'
-        elif o == '-s':
-            stepsize = int(a)
-        elif o == '-t':
-            tabsize = int(a)
-        elif o == '-e':
-            expandtabs = True
-        # end if
-    # end for
-    if not action:
+    import argparse
+    parser = argparse.ArgumentParser(description='Python indentation tool.')
+    parser.add_argument('-c', action='store_const', const='complete', dest='action',
+                        help='complete a correctly indented program')
+    parser.add_argument('-d', action='store_const', const='delete', dest='action',
+                        help='delete #end directives')
+    parser.add_argument('-r', action='store_const', const='reformat', dest='action',
+                        help='reformat a completed program')
+    parser.add_argument('-s', type=int, default=STEPSIZE, dest='stepsize',
+                        help=f'indentation step (default {STEPSIZE})')
+    parser.add_argument('-t', type=int, default=TABSIZE, dest='tabsize',
+                        help=f'tab size (default {TABSIZE})')
+    parser.add_argument('-e', action='store_true', dest='expandtabs',
+                        help='expand TABs into spaces')
+    parser.add_argument('files', nargs='*', help='input files')
+    args = parser.parse_args()
+
+    if not args.action:
         sys.stderr.write(
                 'You must specify -c(omplete), -d(elete) or -r(eformat)\n')
         sys.stderr.write(usage)
         sys.exit(2)
     # end if
-    if not args or args == ['-']:
-        action = eval(action + '_filter')
-        action(sys.stdin, sys.stdout, stepsize, tabsize, expandtabs)
+    if not args.files or args.files == ['-']:
+        action = eval(args.action + '_filter')
+        action(sys.stdin, sys.stdout, args.stepsize, args.tabsize, args.expandtabs)
     else:
-        action = eval(action + '_file')
-        for filename in args:
-            action(filename, stepsize, tabsize, expandtabs)
+        action = eval(args.action + '_file')
+        for filename in args.files:
+            action(filename, args.stepsize, args.tabsize, args.expandtabs)
         # end for
     # end if
 # end def test

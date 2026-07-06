@@ -206,8 +206,7 @@ class Sheet:
                 cellxml = cell.xml()
             else:
                 cellxml = '<value>%s</value>' % escape(cell)
-            out.append('<cell row="%s" col="%s">\n  %s\n</cell>' %
-                       (y, x, cellxml))
+            out.append(f'<cell row="{y}" col="{x}">\n  {cellxml}\n</cell>')
         out.append('</spreadsheet>')
         return '\n'.join(out)
 
@@ -387,13 +386,15 @@ class FormulaCell(BaseCell):
         self.value = None
 
     def recalc(self, ns):
+        # WARNING: eval() is used here to evaluate spreadsheet formulas.
+        # This is a security risk if untrusted input is used as formula content.
+        # Only use this with trusted data sources.
         if self.value is None:
             try:
                 self.value = eval(self.translated, ns)
-            except:
-                exc = sys.exc_info()[0]
-                if hasattr(exc, "__name__"):
-                    self.value = exc.__name__
+            except Exception as exc:
+                if hasattr(exc, "__class__") and hasattr(exc.__class__, "__name__"):
+                    self.value = exc.__class__.__name__
                 else:
                     self.value = str(exc)
         return self.value
@@ -440,10 +441,10 @@ def translate(formula):
             x1, y1, x2, y2 = m.groups()
             x1 = colname2num(x1)
             if x2 is None:
-                s = "cell(%s, %s)" % (x1, y1)
+                s = f"cell({x1}, {y1})"
             else:
                 x2 = colname2num(x2)
-                s = "cells(%s, %s, %s, %s)" % (x1, y1, x2, y2)
+                s = f"cells({x1}, {y1}, {x2}, {y2})"
             out.append(s)
     return "".join(out)
 
@@ -505,7 +506,7 @@ class SheetGUI:
         columns = max(columns, maxx)
         # Create the widgets
         self.root = Tk.Tk()
-        self.root.wm_title("Spreadsheet: %s" % self.filename)
+        self.root.wm_title(f"Spreadsheet: {self.filename}")
         self.beacon = Tk.Label(self.root, text="A1",
                                font=('helvetica', 16, 'bold'))
         self.entry = Tk.Entry(self.root)
@@ -697,18 +698,18 @@ class SheetGUI:
             name = ":"
         elif (x1, x2) == (1, sys.maxsize):
             if y1 == y2:
-                name = "%d" % y1
+                name = f"{y1}"
             else:
-                name = "%d:%d" % (y1, y2)
+                name = f"{y1}:{y2}"
         elif (y1, y2) == (1, sys.maxsize):
             if x1 == x2:
-                name = "%s" % colnum2name(x1)
+                name = f"{colnum2name(x1)}"
             else:
-                name = "%s:%s" % (colnum2name(x1), colnum2name(x2))
+                name = f"{colnum2name(x1)}:{colnum2name(x2)}"
         else:
             name1 = cellname(*self.currentxy)
             name2 = cellname(*self.cornerxy)
-            name = "%s:%s" % (name1, name2)
+            name = f"{name1}:{name2}"
         self.beacon['text'] = name
 
 
@@ -806,7 +807,7 @@ def test_basic():
             else:
                 c1 = cellname(x, 1)
                 c2 = cellname(1, y)
-                formula = "%s*%s" % (c1, c2)
+                formula = f"{c1}*{c2}"
                 cell = FormulaCell(formula)
             a.setcell(x, y, cell)
 ##    if os.path.isfile("sheet1.xml"):
